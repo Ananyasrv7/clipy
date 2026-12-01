@@ -8,6 +8,14 @@ import { ffmpegPath, readWavInfo, wavFromPcm } from "../src/audio.js";
 import type { SilenceSpan } from "../src/chunking.js";
 import type { AudioInput } from "../src/providers/common.js";
 
+/**
+ * Whether this Node can run the local worker from its TypeScript source
+ * (src/localWorker.ts). Tests run from src/, where there is no compiled
+ * localWorker.js, so a test that starts the worker needs Node to strip types:
+ * Node 22.18+ does by default; Node 20.19 to 22.17 cannot.
+ */
+export const workerRunsFromSource = Boolean(process.features.typescript);
+
 export interface Recorded {
   method: string;
   url: string;
