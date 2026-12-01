@@ -7,7 +7,7 @@ import { resolveThreads, transcribe } from "../src/index.js";
 import { recognizerConfig, transcribeLocal } from "../src/local.js";
 import { readWavInfo, wavFromPcm } from "../src/audio.js";
 import type { AudioInput } from "../src/providers/common.js";
-import { audioInput, tempDir } from "./helpers.js";
+import { audioInput, tempDir, workerRunsFromSource } from "./helpers.js";
 
 /** A model folder that reads as installed, holding empty files. */
 function fakeParakeetDir(): string {
@@ -221,7 +221,7 @@ describe("local transcription cancellation", () => {
     expect(readInvocations()).toEqual([]);
   });
 
-  it("does not start a replacement worker when cancelled during progress after a worker crash", async () => {
+  it.runIf(workerRunsFromSource)("does not start a replacement worker when cancelled during progress after a worker crash", async () => {
     const { dir, modelDir, enginePath, readInvocations } = setupFakeLocalFixture({ crashOnDecode: 1 });
     const controller = new AbortController();
 
@@ -239,7 +239,7 @@ describe("local transcription cancellation", () => {
     expect(readInvocations()).toEqual(["init"]);
   });
 
-  it("does not start a replacement worker when cancelled asynchronously between worker restarts", async () => {
+  it.runIf(workerRunsFromSource)("does not start a replacement worker when cancelled asynchronously between worker restarts", async () => {
     const { dir, modelDir, enginePath, readInvocations } = setupFakeLocalFixture({ crashOnDecode: 1 });
     const controller = new AbortController();
 
@@ -257,7 +257,7 @@ describe("local transcription cancellation", () => {
     expect(readInvocations()).toEqual(["init"]);
   });
 
-  it("rejects with AbortError when cancelled asynchronously as the final worker exits", async () => {
+  it.runIf(workerRunsFromSource)("rejects with AbortError when cancelled asynchronously as the final worker exits", async () => {
     const { dir, modelDir, enginePath, readInvocations } = setupFakeLocalFixture({ crashOnDecode: 2 });
     const controller = new AbortController();
     const progress: number[] = [];
@@ -280,7 +280,7 @@ describe("local transcription cancellation", () => {
     expect(progress).toEqual([0.5, 1]);
   });
 
-  it("rejects with AbortError and closes the active worker's socket when cancelled during inference", async () => {
+  it.runIf(workerRunsFromSource)("rejects with AbortError and closes the active worker's socket when cancelled during inference", async () => {
     const { dir, modelDir } = setupFakeLocalFixture();
     const controller = new AbortController();
 
@@ -397,7 +397,7 @@ describe("local transcription cancellation", () => {
     expect(progress).toEqual([]);
   });
 
-  it("preserves uncancelled local transcription with the fake engine", async () => {
+  it.runIf(workerRunsFromSource)("preserves uncancelled local transcription with the fake engine", async () => {
     const { dir, modelDir, enginePath, readInvocations } = setupFakeLocalFixture();
     const progress: number[] = [];
 
@@ -413,7 +413,7 @@ describe("local transcription cancellation", () => {
     expect(progress[progress.length - 1]).toBe(1);
   });
 
-  it("preserves worker crash recovery and previously completed pieces when uncancelled", async () => {
+  it.runIf(workerRunsFromSource)("preserves worker crash recovery and previously completed pieces when uncancelled", async () => {
     const { dir, modelDir, enginePath, readInvocations } = setupFakeLocalFixture({ crashOnDecode: 2 });
     const progress: number[] = [];
 
@@ -435,8 +435,7 @@ describe("local transcription cancellation", () => {
   });
 });
 
-// The worker runs from its TypeScript source here, so Node must strip types.
-describe.runIf(process.features.typescript)("transcribeLocal timeline", () => {
+describe.runIf(workerRunsFromSource)("transcribeLocal timeline", () => {
   it("cuts the last segment at the end of the recording when speech runs to the end", async () => {
     // A 3 s take: "open settings", a pause, then "click save" whose last
     // token starts 0.2 s before the end. Each segment ends 0.4 s after its

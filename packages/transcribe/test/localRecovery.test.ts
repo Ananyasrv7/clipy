@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { audioInput, tempDir } from "./helpers.js";
+import { audioInput, tempDir, workerRunsFromSource } from "./helpers.js";
 import { transcribeLocal } from "../src/local.js";
 
 const enginePath = fileURLToPath(new URL("./fixtures/fake-engine.cjs", import.meta.url));
@@ -28,7 +28,8 @@ afterEach(() => {
   for (const k of ENV_KEYS) delete process.env[k];
 });
 
-describe("transcribeLocal crash recovery", () => {
+// Every test here starts the local worker.
+describe.runIf(workerRunsFromSource)("transcribeLocal crash recovery", () => {
   it("records one crashed piece as the only gap and keeps segments from the rest", async () => {
     const dir = tempDir();
     process.env.CLIPY_FAKE_ENGINE_CRASH = "2";
